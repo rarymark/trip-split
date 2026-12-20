@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2f4ee,#121814);--card:light-dark(#ffffff,#1b231d);--ink:light-dark(#1c2b22,#e6ece6);--mute:light-dark(#4f6357,#9db0a3);--line:light-dark(#d5dcd2,#2c3a30);--acc:light-dark(#2f6b4f,#357a5a);--acc-ink:light-dark(#2f6b4f,#86c9a6);--tint:light-dark(#e7ece4,#202b23)}
+:root{color-scheme:light dark;--bg:light-dark(#f2f4ee,#121814);--card:light-dark(#ffffff,#1b231d);--ink:light-dark(#1c2b22,#e6ece6);--mute:light-dark(#4f6357,#9db0a3);--line:light-dark(#d5dcd2,#2c3a30);--acc:light-dark(#2f6b4f,#357a5a);--acc-ink:light-dark(#2f6b4f,#86c9a6);--tint:light-dark(#e7ece4,#202b23);--paid:light-dark(#cfe8d6,#24432f);--paid-line:light-dark(#8fc4a0,#3d6e50)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -55,7 +55,16 @@ select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-o
 .shd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:-12px}
 .sheet h2{margin:0;font-size:clamp(19px,2.4vw,24px);font-weight:700}
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
-.pc{background:var(--card);border-radius:14px;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pc{width:100%;font:inherit;color:inherit;text-align:start;cursor:pointer;background:var(--card);border:2px solid transparent;border-radius:14px;padding:12px 20px;min-height:60px;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:background .15s,border-color .15s}
+.pc:hover{border-color:var(--line)}
+.pc:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pc.paid{background:var(--paid);border-color:var(--paid-line)}
+.pc .ok{display:none;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--acc-ink)}
+.pc.paid .ok{display:inline-flex}
+.pc .nm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.pc.paid .num{color:var(--acc-ink)}
+.cnt{font-size:15px;color:var(--mute)}.cnt b{color:var(--acc-ink)}
+.hint{margin:-14px 0 0;font-size:14px;color:var(--mute)}
 .pc .nm{font-size:clamp(17px,2.4vw,22px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc .to{display:block;font-size:13px;font-weight:500;color:var(--mute)}
 .pc .num{font-size:clamp(19px,2.8vw,26px);font-weight:700}
@@ -65,12 +74,13 @@ select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-o
 .cc .num{font-size:clamp(18px,2.4vw,22px);font-weight:700}
 .note{margin:0;font-size:14px;color:var(--mute)}
 @media(max-width:720px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tot{text-align:start}}
-@media(max-width:420px){.pgrid{gap:8px}.pc{padding:10px 14px}.banner{padding:16px 20px}}
+@media(max-width:420px){.pgrid{gap:8px}.pc{padding:10px 14px;min-height:72px}.banner{padding:16px 20px}}
 </style>
 <section class="sum">
   <div class="wrap sheet">
     <h1 id="kick"></h1>
-    <div class="shd"><h2 id="trh"></h2><span class="lbl">單位：新台幣</span></div>
+    <div class="shd"><h2 id="trh"></h2><span class="cnt" id="cnt"></span></div>
+    <p class="hint">點一下名字標記「已付款」，再點一次可以取消。單位：新台幣</p>
     <div class="pgrid" id="transfers"></div>
     <h2>這趟花在哪</h2>
     <div class="cgrid" id="cats"></div>
@@ -111,6 +121,7 @@ const DRINKERS = ['ㄒㄈㄈ','安迪','街口','Tim','尼莫','高傑','蛋糕'
 const TRIPS = [{
   id: '1151219',
   name: '115.12.19 血染營 第八屆',
+  paid: [],  /* 已確認付款的人，大家打開都會看到 */
   people: ALL14,
   cats: ['便當','Uber','Pizza','民宿','7-11','飲料','材料工本費','火車票'],
   expenses: [
@@ -224,11 +235,25 @@ function compute(t){
 
 let trip, data, tab = '總表';
 
+const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+function myPaid(){
+  try { const v = JSON.parse(localStorage.getItem('paid:' + trip.id) || '[]'); return Array.isArray(v) ? v : []; } catch(e) { return []; }
+}
+function renderTransfers(){
+  const to = [...new Set(data.tr.map(x => x.to))];
+  const paid = new Set([...(trip.paid || []), ...myPaid()]);
+  $('transfers').innerHTML = data.tr.map(x => {
+    const on = paid.has(x.from);
+    return `<button type="button" class="pc${on ? ' paid' : ''}" data-p="${esc(x.from)}" aria-pressed="${on}"><span class="nm">${esc(x.from)}${to.length > 1 ? `<span class="to">轉給 ${esc(x.to)}</span>` : ''}<span class="ok">${CHECK}已付款</span></span><span class="num">${f0(x.v)}</span></button>`;
+  }).join('');
+  const done = data.tr.filter(x => paid.has(x.from)).length;
+  $('cnt').innerHTML = `已付款 <b>${done}</b>／${data.tr.length}`;
+}
 function renderHero(){
   $('kick').textContent = trip.name;
   const to = [...new Set(data.tr.map(x => x.to))];
   $('trh').textContent = to.length === 1 ? `每人要轉給 ${to[0]}` : '轉帳清單';
-  $('transfers').innerHTML = data.tr.map(x => `<div class="pc"><span class="nm">${esc(x.from)}${to.length > 1 ? `<span class="to">轉給 ${esc(x.to)}</span>` : ''}</span><span class="num">${f0(x.v)}</span></div>`).join('');
+  renderTransfers();
   const cats = trip.cats.map(c => ({c, ...data.byCat[c]})).filter(c => c.total).sort((a,b) => b.total - a.total);
   $('cats').innerHTML = cats.map(c => {
     const ps = Object.keys(c.payers);
@@ -295,6 +320,14 @@ let saved = null;
 try { saved = localStorage.getItem('trip'); } catch(e) {}
 if (saved && TRIPS.some(t => t.id === saved)) $('trip').value = saved;
 $('trip').addEventListener('change', e => load(e.target.value));
+$('transfers').addEventListener('click', e => {
+  const b = e.target.closest('button.pc'); if (!b) return;
+  const n = b.dataset.p, mine = myPaid();
+  const i = mine.indexOf(n);
+  if (i >= 0) mine.splice(i, 1); else mine.push(n);
+  try { localStorage.setItem('paid:' + trip.id, JSON.stringify(mine)); } catch(err) {}
+  renderTransfers();
+});
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   tab = b.dataset.t; renderTabs(); renderView();
