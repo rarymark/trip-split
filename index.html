@@ -43,7 +43,7 @@ select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-o
 .sheet{display:flex;flex-direction:column;gap:26px}
 .shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px}
 .kick{font-size:clamp(15px,2.2vw,20px);font-weight:500;letter-spacing:3px;color:var(--mute);margin-bottom:6px}
-.sheet h1{margin:0;font:900 clamp(40px,7vw,60px)/1.08 "Noto Sans TC",sans-serif;letter-spacing:2px}
+.sheet h1{margin:0;font:900 clamp(26px,6.4vw,56px)/1.15 "Noto Sans TC",sans-serif;letter-spacing:1px}
 .tot{text-align:end}
 .lbl{font-size:15px;color:var(--mute)}
 .tot .num{font-size:clamp(28px,4.6vw,38px);font-weight:700;line-height:1.15}
@@ -69,14 +69,7 @@ select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-o
 </style>
 <section class="sum">
   <div class="wrap sheet">
-    <div class="shead">
-      <div><div class="kick" id="kick"></div><h1>分帳總表</h1></div>
-      <div class="tot"><div class="lbl" id="totl"></div><div class="num" id="tot"></div></div>
-    </div>
-    <div class="banner">
-      <div><div class="lbl">怎麼結清最簡單</div><div class="bv" id="bigv"></div></div>
-      <div class="bamt"><div class="lbl" id="bigk"></div><div class="num" id="biga"></div></div>
-    </div>
+    <h1 id="kick"></h1>
     <div class="shd"><h2 id="trh"></h2><span class="lbl">單位：新台幣</span></div>
     <div class="pgrid" id="transfers"></div>
     <h2>這趟花在哪</h2>
@@ -233,20 +226,8 @@ let trip, data, tab = '總表';
 
 function renderHero(){
   $('kick').textContent = trip.name;
-  $('totl').textContent = `總支出 ・ ${trip.people.length} 人`;
-  $('tot').textContent = `NT$ ${f0(data.grand)}`;
   const to = [...new Set(data.tr.map(x => x.to))];
-  const sum = data.tr.reduce((s,x) => s + Math.round(x.v), 0);
-  if (to.length === 1){
-    $('bigv').textContent = `大家都轉給 ${to[0]}`;
-    $('bigk').textContent = `${to[0]} 共收`;
-    $('trh').textContent = `每人要轉給 ${to[0]}`;
-  } else {
-    $('bigv').textContent = `${data.tr.length} 筆轉帳就結清`;
-    $('bigk').textContent = '轉帳總額';
-    $('trh').textContent = '轉帳清單';
-  }
-  $('biga').textContent = f0(sum);
+  $('trh').textContent = to.length === 1 ? `每人要轉給 ${to[0]}` : '轉帳清單';
   $('transfers').innerHTML = data.tr.map(x => `<div class="pc"><span class="nm">${esc(x.from)}${to.length > 1 ? `<span class="to">轉給 ${esc(x.to)}</span>` : ''}</span><span class="num">${f0(x.v)}</span></div>`).join('');
   const cats = trip.cats.map(c => ({c, ...data.byCat[c]})).filter(c => c.total).sort((a,b) => b.total - a.total);
   $('cats').innerHTML = cats.map(c => {
