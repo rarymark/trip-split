@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出遊分帳</title>
+<meta name="claude:search" content="A trip expense-splitting page with a selector for each outing. It opens on a green summary sheet showing who transfers how much to whom as name-and-amount cards and where the money went, followed by tabs for the per-person summary table, the list of payments and itemized details. Similar to a Splitwise settle-up view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f4ee,#121814);--card:light-dark(#ffffff,#1b231d);--ink:light-dark(#1c2b22,#e6ece6);--mute:light-dark(#4f6357,#9db0a3);--line:light-dark(#d5dcd2,#2c3a30);--acc:light-dark(#2f6b4f,#357a5a);--acc-ink:light-dark(#2f6b4f,#86c9a6);--tint:light-dark(#e7ece4,#202b23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.num{font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{padding:18px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{font-weight:700;font-size:16px;letter-spacing:1px;color:var(--mute)}
+.pick{display:flex;align-items:center;gap:10px}
+.pick label{color:var(--mute);font-size:14px}
+select{font:500 16px/1 "Noto Sans TC",sans-serif;color:var(--ink);background-color:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:0 40px 0 14px;height:44px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--acc) 50%),linear-gradient(135deg,var(--acc) 50%,transparent 50%);background-position:calc(100% - 20px) 19px,calc(100% - 14px) 19px;background-size:6px 6px;background-repeat:no-repeat;max-width:100%}
+select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<header>
+  <div class="wrap top">
+    <div class="brand">出遊分帳</div>
+    <div class="pick"><label for="trip">場次</label><select id="trip"></select></div>
+  </div>
+</header>
+
+<style>
+.sum{padding:20px 0 40px}
+.sheet{display:flex;flex-direction:column;gap:26px}
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px}
+.kick{font-size:clamp(15px,2.2vw,20px);font-weight:500;letter-spacing:3px;color:var(--mute);margin-bottom:6px}
+.sheet h1{margin:0;font:900 clamp(40px,7vw,60px)/1.08 "Noto Sans TC",sans-serif;letter-spacing:2px}
+.tot{text-align:end}
+.lbl{font-size:15px;color:var(--mute)}
+.tot .num{font-size:clamp(28px,4.6vw,38px);font-weight:700;line-height:1.15}
+.banner{background:var(--acc);color:#fff;border-radius:22px;padding:20px 30px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px}
+.banner .lbl{color:#fff;opacity:.85}
+.bv{font:900 clamp(24px,3.6vw,32px)/1.25 "Noto Sans TC",sans-serif}
+.bamt{text-align:end}
+.bamt .num{font-size:clamp(28px,4.4vw,38px);font-weight:700;line-height:1.1}
+.shd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:-12px}
+.sheet h2{margin:0;font-size:clamp(19px,2.4vw,24px);font-weight:700}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+.pc{background:var(--card);border-radius:14px;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pc .nm{font-size:clamp(17px,2.4vw,22px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .to{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+.pc .num{font-size:clamp(19px,2.8vw,26px);font-weight:700}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:-12px}
+.cc{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column}
+.cc span{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc .num{font-size:clamp(18px,2.4vw,22px);font-weight:700}
+.note{margin:0;font-size:14px;color:var(--mute)}
+@media(max-width:720px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tot{text-align:start}}
+@media(max-width:420px){.pgrid{gap:8px}.pc{padding:10px 14px}.banner{padding:16px 20px}}
+</style>
+<section class="sum">
+  <div class="wrap sheet">
+    <div class="shead">
+      <div><div class="kick" id="kick"></div><h1>分帳總表</h1></div>
+      <div class="tot"><div class="lbl" id="totl"></div><div class="num" id="tot"></div></div>
+    </div>
+    <div class="banner">
+      <div><div class="lbl">怎麼結清最簡單</div><div class="bv" id="bigv"></div></div>
+      <div class="bamt"><div class="lbl" id="bigk"></div><div class="num" id="biga"></div></div>
+    </div>
+    <div class="shd"><h2 id="trh"></h2><span class="lbl">單位：新台幣</span></div>
+    <div class="pgrid" id="transfers"></div>
+    <h2>這趟花在哪</h2>
+    <div class="cgrid" id="cats"></div>
+    <p class="note">金額已四捨五入到元；未四捨五入的數字和各人細項在下方明細。</p>
+  </div>
+</section>
+
+<style>
+.tabs{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1.5px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;font:500 16px/1 "Noto Sans TC",sans-serif;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:0 14px;height:50px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--acc)}
+.view{padding:26px 0 56px}
+.view h2{font-size:22px;margin:0 0 6px}
+.view .lead{color:var(--mute);font-size:15px;margin:0 0 16px}
+.tbl{background:var(--card);border-radius:18px;padding:6px 16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:13px;white-space:nowrap}
+td.r,th.r{text-align:end;font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
+td.pos{color:var(--acc-ink);font-weight:700}
+td.neg{font-weight:700}
+td.nm{font-weight:700;white-space:nowrap}
+td.flag{color:var(--acc-ink);font-size:14px}
+.sticky th:first-child,.sticky td:first-child{position:sticky;left:0;background:var(--card)}
+</style>
+<nav class="tabs" aria-label="明細"><div class="wrap" id="tabs" role="tablist"></div></nav>
+<main class="view"><div class="wrap" id="view"></div></main>
+
+<script>
+{
+const ALL14 = ['ㄒㄈㄈ','兆哥','阿威','尼莫','高傑','Kevin','公子','蛋糕','街口','安迪','Tim','毛毛','鬼鬼','Mango'];
+const RIDERS = ALL14.filter(n => !['毛毛','鬼鬼','Mango'].includes(n));
+const DRINKERS = ['ㄒㄈㄈ','安迪','街口','Tim','尼莫','高傑','蛋糕','阿威','Kevin','毛毛'];
+
+/* 每一次出遊一筆。新增場次就在這個陣列加一筆。 */
+const TRIPS = [{
+  id: '1151219',
+  name: '115.12.19 血染營 第八屆',
+  people: ALL14,
+  cats: ['便當','Uber','Pizza','民宿','7-11','飲料','材料工本費','火車票'],
+  expenses: [
+    {cat:'便當', label:'雞繳雞肉飯羅東店（外送）', payer:'Kevin', amount:1820,
+     how:'各付各的，照店家收據金額', detail:true, cols:['點餐內容（照收據價格）','原填金額'],
+     items:[
+      ['ㄒㄈㄈ','大金蔥雞肉飯 65＋南部蒸蛋湯 45＋燙青菜 40',150,150],
+      ['兆哥','招牌雞魯飯(大) 70＋南部蒸蛋湯 45',115,115],
+      ['阿威','魚丸米粉湯 75＋油豆腐 20×2',115,110,'收據上魚丸米粉湯是 75（菜單寫 70）'],
+      ['尼莫','金蔥雞肉飯便當 95＋南部蒸蛋湯 45',140,140],
+      ['高傑','大金蔥雞肉飯 65＋油豆腐 20＋燙青菜 40',125,135,'多點燙青菜；煙燻溏心蛋取消'],
+      ['Kevin','大金蔥雞肉飯 65＋燙青菜 40',105,105],
+      ['公子','小金蔥雞肉飯 50＋滷筍絲 40＋油豆腐 20',110,135,'煙燻溏心蛋取消（−25）'],
+      ['蛋糕','招牌雞魯飯(小) 55＋燙青菜 40＋南部蒸蛋湯 45',140,165,'煙燻溏心蛋取消（−25）'],
+      ['街口','招牌雞魯便當 100',100,100],
+      ['安迪','飄香控肉飯(大) 80＋頭骨肉 55＋南部蒸蛋湯 45＋皮蛋豆腐 45',225,215,'收據上控肉飯(大)是 80（菜單寫 75）'],
+      ['Tim','招牌雞魯便當 100',100,100],
+      ['毛毛','招牌雞魯便當 100',100,100],
+      ['鬼鬼','招牌雞魯便當 100＋南部蒸蛋湯 45',145,145],
+      ['Mango','招牌雞魯飯(大) 70＋皮蛋 20＋油豆腐 20＋燙青菜 40',150,150,'點的是皮蛋（不是皮蛋豆腐）']]},
+    {cat:'飲料', label:'便當單上的袋子', payer:'Kevin', amount:6, how:'算進飲料，點飲料的 10 人平均', among:DRINKERS},
+    {cat:'Uber', label:'Uber', payer:'兆哥', amount:525, calc:'275＋250', how:'有搭的 11 人平均（毛毛、鬼鬼、Mango 沒搭）', among:RIDERS},
+    {cat:'Uber', label:'Uber', payer:'阿威', amount:475, calc:'225＋250', how:'同上', among:RIDERS},
+    {cat:'Uber', label:'Uber', payer:'安迪', amount:420, calc:'227＋193', how:'同上', among:RIDERS},
+    {cat:'Pizza', label:'Pizza', payer:'尼莫', amount:3127, how:'14 人平均', among:ALL14},
+    {cat:'民宿', label:'民宿', payer:'ㄒㄈㄈ', amount:50000, how:'14 人平均', among:ALL14},
+    {cat:'7-11', label:'7-11 外送', payer:'兆哥', amount:768, how:'各付各的；外送費 65＋服務費 45 由有訂的 8 人平均',
+     detail:true, cols:['品項'], extras:[{label:'外送＋服務費',amount:110,how:'equal'}],
+     items:[
+      ['兆哥','來一客杯麵鮮蝦魚板 25＋植物的優鮮美橘瓣優格 39＋滿漢大餐珍味牛肉麵 59',123],
+      ['高傑','Iselect 經典奶茶 550ml ×2',50],
+      ['ㄒㄈㄈ','政泰無籽冰心話梅 35＋優意思藍莓優格飲 39＋植物的優鮮美橘瓣優格 39',113],
+      ['阿威','營多拌炒麵-重量杯 ×2 72＋來一客杯麵鮮蝦魚板 25＋統一陽光低糖高纖豆漿 25',122],
+      ['Kevin','晨光葡萄土司',30],
+      ['安迪','滿漢大餐蔥燒牛肉麵',59],
+      ['Tim','味味A排骨雞湯麵 23＋品客洋芋片-洋蔥(大) 69',92],
+      ['蛋糕','Lotte 爽冰淇淋-香草口味',69]]},
+    {cat:'飲料', label:'飲料團購', payer:'ㄒㄈㄈ', amount:1060, calc:'1,115 − 折扣 55', how:'各付各的；折扣 55 元按飲料金額比例分',
+     detail:true, cols:['飲料（全部 L）'], extras:[{label:'折扣',amount:-55,how:'prop'}],
+     items:[
+      ['ㄒㄈㄈ','荔枝烏龍 60＋酸梅湯烏龍綠 65',125],
+      ['安迪','烏龍綠奶茶',60],
+      ['街口','粉粿桂花檸檬 70＋逮丸奶茶 75',145],
+      ['Tim','烏龍鮮奶茶',150],
+      ['尼莫','荔枝烏龍',60],
+      ['高傑','輕香烏龍綠（加荔枝凍）',60],
+      ['蛋糕','島韻紅茶 40＋荔枝蘆薈 65',105],
+      ['阿威','冬瓜紅茶',100],
+      ['Kevin','手採高山青 80＋輕香烏龍綠 90',170],
+      ['毛毛','極黑芝麻奶茶 70＋粉粿牡丹檸檬 70',140]]},
+    {cat:'材料工本費', label:'材料工本費', payer:'ㄒㄈㄈ', amount:1800, how:'ㄒㄈㄈ、阿威以外每人 150',
+     items: ALL14.filter(n => !['ㄒㄈㄈ','阿威'].includes(n)).map(n => [n,'材料工本費',150])},
+    {cat:'火車票', label:'火車票 板橋－羅東', payer:'阿威', amount:2816, calc:'352 × 8 張', how:'去回程各 4 張，阿威、兆哥、尼莫、ㄒㄈㄈ 每人 704',
+     among:['阿威','兆哥','尼莫','ㄒㄈㄈ']}
+  ]
+}];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2 = n => n.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f0 = n => Math.round(n).toLocaleString('zh-TW');
+
+/* 每筆支出 → 每人分攤 */
+function shares(e){
+  const out = {};
+  if (e.items){
+    const base = e.items.reduce((s,it) => s + it[2], 0);
+    e.items.forEach(it => out[it[0]] = (out[it[0]] || 0) + it[2]);
+    (e.extras || []).forEach(x => {
+      const names = Object.keys(out);
+      if (x.how === 'equal') names.forEach(n => out[n] += x.amount / names.length);
+      else { const cur = {...out}; names.forEach(n => out[n] += x.amount * cur[n] / base); }
+    });
+  } else {
+    e.among.forEach(n => out[n] = (out[n] || 0) + e.amount / e.among.length);
+  }
+  return out;
+}
+
+function compute(t){
+  const owe = {}, paid = {}, byCat = {};
+  t.people.forEach(p => { owe[p] = {}; paid[p] = 0; });
+  t.expenses.forEach(e => {
+    e.share = shares(e);
+    paid[e.payer] += e.amount;
+    byCat[e.cat] = byCat[e.cat] || {total:0, payers:{}};
+    byCat[e.cat].total += e.amount;
+    byCat[e.cat].payers[e.payer] = 1;
+    for (const [n,v] of Object.entries(e.share)) owe[n][e.cat] = (owe[n][e.cat] || 0) + v;
+  });
+  const rows = t.people.map(p => {
+    const total = t.cats.reduce((s,c) => s + (owe[p][c] || 0), 0);
+    return {p, cats: owe[p], total, paid: paid[p], net: paid[p] - total};
+  });
+  /* 結清：欠最多的先付給收最多的 */
+  const cr = rows.filter(r => r.net > 0.005).map(r => ({p:r.p, v:r.net})).sort((a,b) => b.v - a.v);
+  const db = rows.filter(r => r.net < -0.005).map(r => ({p:r.p, v:-r.net})).sort((a,b) => b.v - a.v);
+  const tr = [];
+  let i = 0, j = 0;
+  while (i < db.length && j < cr.length){
+    const x = Math.min(db[i].v, cr[j].v);
+    tr.push({from:db[i].p, to:cr[j].p, v:x});
+    db[i].v -= x; cr[j].v -= x;
+    if (db[i].v < 0.005) i++;
+    if (cr[j].v < 0.005) j++;
+  }
+  tr.sort((a,b) => b.v - a.v);
+  const grand = t.expenses.reduce((s,e) => s + e.amount, 0);
+  return {rows, tr, byCat, grand};
+}
+
+let trip, data, tab = '總表';
+
+function renderHero(){
+  $('kick').textContent = trip.name;
+  $('totl').textContent = `總支出 ・ ${trip.people.length} 人`;
+  $('tot').textContent = `NT$ ${f0(data.grand)}`;
+  const to = [...new Set(data.tr.map(x => x.to))];
+  const sum = data.tr.reduce((s,x) => s + Math.round(x.v), 0);
+  if (to.length === 1){
+    $('bigv').textContent = `大家都轉給 ${to[0]}`;
+    $('bigk').textContent = `${to[0]} 共收`;
+    $('trh').textContent = `每人要轉給 ${to[0]}`;
+  } else {
+    $('bigv').textContent = `${data.tr.length} 筆轉帳就結清`;
+    $('bigk').textContent = '轉帳總額';
+    $('trh').textContent = '轉帳清單';
+  }
+  $('biga').textContent = f0(sum);
+  $('transfers').innerHTML = data.tr.map(x => `<div class="pc"><span class="nm">${esc(x.from)}${to.length > 1 ? `<span class="to">轉給 ${esc(x.to)}</span>` : ''}</span><span class="num">${f0(x.v)}</span></div>`).join('');
+  const cats = trip.cats.map(c => ({c, ...data.byCat[c]})).filter(c => c.total).sort((a,b) => b.total - a.total);
+  $('cats').innerHTML = cats.map(c => {
+    const ps = Object.keys(c.payers);
+    const who = ps.length > 2 ? `${ps[0]}等 ${ps.length} 人` : ps.join('、');
+    return `<div class="cc"><span>${esc(c.c)} ・ ${esc(who)}</span><b class="num">${f0(c.total)}</b></div>`;
+  }).join('');
+}
+
+function tabList(){
+  return ['總表','支出項目', ...trip.expenses.filter(e => e.detail).map(e => e.cat)];
+}
+
+function renderTabs(){
+  const list = tabList();
+  if (!list.includes(tab)) tab = list[0];
+  $('tabs').innerHTML = list.map(t => `<button role="tab" aria-selected="${t === tab}" data-t="${esc(t)}">${esc(t === '總表' ? '總表' : t === '支出項目' ? '支出項目' : t + '明細')}</button>`).join('');
+}
+
+function viewSummary(){
+  const cats = trip.cats.filter(c => data.byCat[c]);
+  const head = `<tr><th>姓名</th>${cats.map(c => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">應付合計</th><th class="r">已付</th><th class="r">淨額</th></tr>`;
+  const body = data.rows.map(r => `<tr><td class="nm">${esc(r.p)}</td>${cats.map(c => `<td class="r">${r.cats[c] ? f2(r.cats[c]) : '–'}</td>`).join('')}<td class="r">${f2(r.total)}</td><td class="r">${r.paid ? f2(r.paid) : '–'}</td><td class="r ${r.net > 0.005 ? 'pos' : r.net < -0.005 ? 'neg' : ''}">${r.net > 0.005 ? '+' : ''}${f2(r.net)}</td></tr>`).join('');
+  const tot = c => data.rows.reduce((s,r) => s + (r.cats[c] || 0), 0);
+  const foot = `<tr><td>合計</td>${cats.map(c => `<td class="r">${f2(tot(c))}</td>`).join('')}<td class="r">${f2(data.rows.reduce((s,r)=>s+r.total,0))}</td><td class="r">${f2(data.rows.reduce((s,r)=>s+r.paid,0))}</td><td class="r">${f2(Math.abs(data.rows.reduce((s,r)=>s+r.net,0)))}</td></tr>`;
+  return `<h2>每人分攤總表</h2><p class="lead">淨額正數是要收回的錢，負數是要付出的錢。</p><div class="tbl scroll"><table class="sticky"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>`;
+}
+
+function viewExpenses(){
+  const body = trip.expenses.map(e => `<tr><td class="nm">${esc(e.label)}</td><td>${esc(e.payer)}</td><td class="r">${f0(e.amount)}</td><td>${esc(e.calc || '')}</td><td>${esc(e.how)}</td></tr>`).join('');
+  return `<h2>支出項目</h2><p class="lead">誰先付了什麼，以及怎麼分攤。</p><div class="tbl"><table class="stack"><thead><tr><th>項目</th><th>付款人</th><th class="r">金額</th><th>計算</th><th>分攤方式</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td>合計</td><td></td><td class="r">${f0(data.grand)}</td><td></td><td></td></tr></tfoot></table></div>`;
+}
+
+function viewDetail(cat){
+  const es = trip.expenses.filter(e => e.detail && e.cat === cat);
+  return es.map(e => {
+    const hasOrig = e.items.some(it => it[3] !== undefined);
+    const hasNote = e.items.some(it => it[4]);
+    const ex = e.extras || [];
+    const head = `<tr><th>姓名</th><th>${esc(e.cols[0])}</th>${hasOrig ? `<th class="r">${esc(e.cols[1])}</th>` : ''}<th class="r">金額</th>${ex.map(x => `<th class="r">${esc(x.label)}</th>`).join('')}<th class="r">應付</th>${hasNote ? '<th>備註</th>' : ''}</tr>`;
+    const base = e.items.reduce((s,it) => s + it[2], 0);
+    const body = e.items.map(it => {
+      const xs = ex.map(x => x.how === 'equal' ? x.amount / e.items.length : x.amount * it[2] / base);
+      return `<tr><td class="nm">${esc(it[0])}</td><td>${esc(it[1])}</td>${hasOrig ? `<td class="r">${it[3] ?? ''}</td>` : ''}<td class="r">${f0(it[2])}</td>${xs.map(v => `<td class="r">${f2(v)}</td>`).join('')}<td class="r"><b>${f2(e.share[it[0]])}</b></td>${hasNote ? `<td class="flag">${esc(it[4] || '')}</td>` : ''}</tr>`;
+    }).join('');
+    const foot = `<tr><td>合計</td><td></td>${hasOrig ? `<td class="r">${e.items.reduce((s,it)=>s+(it[3]||0),0)}</td>` : ''}<td class="r">${f0(base)}</td>${ex.map(x => `<td class="r">${f2(x.amount)}</td>`).join('')}<td class="r">${f2(e.amount)}</td>${hasNote ? '<td></td>' : ''}</tr>`;
+    return `<h2>${esc(e.label)}</h2><p class="lead">${esc(e.payer)} 先付 NT$ ${f0(e.amount)}。${esc(e.how)}。</p><div class="tbl"><table class="stack"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>`;
+  }).join('<div style="height:28px"></div>');
+}
+
+function renderView(){
+  $('view').innerHTML = tab === '總表' ? viewSummary() : tab === '支出項目' ? viewExpenses() : viewDetail(tab);
+}
+
+function load(id){
+  trip = TRIPS.find(t => t.id === id) || TRIPS[0];
+  data = compute(trip);
+  document.title = `${trip.name}・出遊分帳`;
+  try { localStorage.setItem('trip', trip.id); } catch(e) {}
+  renderHero(); renderTabs(); renderView();
+}
+
+$('trip').innerHTML = TRIPS.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+let saved = null;
+try { saved = localStorage.getItem('trip'); } catch(e) {}
+if (saved && TRIPS.some(t => t.id === saved)) $('trip').value = saved;
+$('trip').addEventListener('change', e => load(e.target.value));
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.t; renderTabs(); renderView();
+});
+$('tabs').addEventListener('keydown', e => {
+  if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+  const l = tabList(); const k = l.indexOf(tab);
+  tab = l[(k + (e.key === 'ArrowRight' ? 1 : l.length - 1)) % l.length];
+  renderTabs(); renderView();
+  $('tabs').querySelector('[aria-selected=true]')?.focus();
+});
+load($('trip').value);
+}
+</script>
+</body>
+</html>
