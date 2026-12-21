@@ -145,7 +145,7 @@ const TRIPS = [{
   lock: '140bef94491494c65295c80b0029d4b0181b3073d13131f5513078ed434e138a',  /* 密碼的 SHA-256 */
   paid: [],
   people: ['兆哥','安迪','尼莫','ㄒㄈㄈ','阿威'],
-  cats: ['夜市','乾拌麵','飲料'],
+  cats: ['夜市','乾拌麵','飲料','當歸鴨'],
   expenses: [
     {cat:'夜市', label:'夜市', payer:'阿威', amount:505, how:'各付各的，雞排店的品項照菜單價格', detail:true, cols:['點餐內容（照菜單價格）'],
      items:[
@@ -163,7 +163,9 @@ const TRIPS = [{
       ['尼莫','靜岡焙焙鮮奶 L 去冰 一分糖 加綠茶凍',100,undefined,'訂單上的名字是 Zoe'],
       ['安迪','娜杯紅茶拿鐵 L 微冰 二分糖',70],
       ['ㄒㄈㄈ','靜岡焙焙鮮奶 M 去冰 二分糖',70],
-      ['阿威','芋頭鮮奶',90,undefined,'ㄒㄈㄈ 幫忙點的']]}
+      ['阿威','芋頭鮮奶',90,undefined,'ㄒㄈㄈ 幫忙點的']]},
+    {cat:'當歸鴨', label:'鐘予原味當歸鴨', payer:'兆哥', amount:214, how:'ㄒㄈㄈ 一個人的', detail:true, cols:['品項'],
+     items:[['ㄒㄈㄈ','鐘予原味當歸鴨',214]]}
   ]
 }, {
   id: '1151219',
@@ -267,6 +269,13 @@ function compute(t){
   const cr = rows.filter(r => r.net > 0.005).map(r => ({p:r.p, v:r.net})).sort((a,b) => b.v - a.v);
   const db = rows.filter(r => r.net < -0.005).map(r => ({p:r.p, v:-r.net})).sort((a,b) => b.v - a.v);
   const tr = [];
+  /* 金額剛好相等的先配對，減少轉帳筆數 */
+  for (const d of db) for (const c of cr) {
+    if (d.v > 0.005 && Math.abs(d.v - c.v) < 0.005) { tr.push({from:d.p, to:c.p, v:d.v}); d.v = 0; c.v = 0; }
+  }
+  const db2 = db.filter(x => x.v > 0.005).sort((a,b) => b.v - a.v);
+  const cr2 = cr.filter(x => x.v > 0.005).sort((a,b) => b.v - a.v);
+  db.length = 0; db.push(...db2); cr.length = 0; cr.push(...cr2);
   let i = 0, j = 0;
   while (i < db.length && j < cr.length){
     const x = Math.min(db[i].v, cr[j].v);
