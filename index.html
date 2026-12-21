@@ -213,6 +213,12 @@ const TRIPS = [{
       ['阿威','冬瓜紅茶',100],
       ['Kevin','手採高山青 80＋輕香烏龍綠 90',170],
       ['毛毛','極黑芝麻奶茶 70＋粉粿牡丹檸檬 70',140]]},
+    {cat:'飲料', label:'飲料團購（第二團）', payer:'尼莫', amount:330, how:'各付各的', detail:true, cols:['飲料'],
+     items:[
+      ['尼莫','靜岡焙焙鮮奶 L 去冰 一分糖 加綠茶凍',100,undefined,'訂單上的名字是 Zoe'],
+      ['安迪','娜杯紅茶拿鐵 L 微冰 二分糖',70],
+      ['ㄒㄈㄈ','靜岡焙焙鮮奶 M 去冰 二分糖',70],
+      ['阿威','芋頭鮮奶',90,undefined,'ㄒㄈㄈ 幫忙點的']]},
     {cat:'材料工本費', label:'材料工本費', payer:'ㄒㄈㄈ', amount:1800, how:'ㄒㄈㄈ、阿威以外每人 150',
      items: ALL14.filter(n => !['ㄒㄈㄈ','阿威'].includes(n)).map(n => [n,'材料工本費',150])},
     {cat:'火車票', label:'火車票 板橋－羅東', payer:'阿威', amount:2816, calc:'352 × 8 張', how:'去回程各 4 張，阿威、兆哥、尼莫、ㄒㄈㄈ 每人 704',
@@ -305,7 +311,7 @@ function renderHero(){
 }
 
 function tabList(){
-  return ['總表','支出項目', ...trip.expenses.filter(e => e.detail).map(e => e.cat)];
+  return ['總表','支出項目', ...new Set(trip.expenses.filter(e => e.detail).map(e => e.cat))];
 }
 
 function renderTabs(){
