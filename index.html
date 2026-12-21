@@ -76,6 +76,26 @@ select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-o
 @media(max-width:720px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tot{text-align:start}}
 @media(max-width:420px){.pgrid{gap:8px}.pc{padding:10px 14px;min-height:72px}.banner{padding:16px 20px}}
 </style>
+<style>
+.lock{padding:48px 0 80px}
+.lock .box{max-width:420px;background:var(--card);border-radius:22px;padding:28px}
+.lock h2{margin:0 0 6px;font-size:24px}
+.lock p{margin:0 0 18px;color:var(--mute);font-size:15px}
+.lock form{display:flex;gap:10px}
+.lock input{flex:1;font:500 18px/1 "Space Grotesk","Noto Sans TC",sans-serif;letter-spacing:3px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;height:48px;padding:0 14px}
+.lock input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.lock button{font:700 16px/1 "Noto Sans TC",sans-serif;color:#fff;background:var(--acc);border:0;border-radius:12px;height:48px;padding:0 20px;cursor:pointer}
+.lock .err{color:#b3261e;font-size:14px;margin:10px 0 0;min-height:1.4em}
+</style>
+<section class="lock" id="lock" hidden>
+  <div class="wrap"><div class="box">
+    <h2 id="lockName"></h2>
+    <p>這個場次需要密碼才能查看。</p>
+    <form id="lockForm"><label for="pw" class="lbl" style="position:absolute;left:-9999px">密碼</label><input id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="輸入密碼"><button type="submit">進入</button></form>
+    <p class="err" id="lockErr" role="alert"></p>
+  </div></div>
+</section>
+<div id="content">
 <section class="sum">
   <div class="wrap sheet">
     <h1 id="kick"></h1>
@@ -110,6 +130,7 @@ td.flag{color:var(--acc-ink);font-size:14px}
 </style>
 <nav class="tabs" aria-label="明細"><div class="wrap" id="tabs" role="tablist"></div></nav>
 <main class="view"><div class="wrap" id="view"></div></main>
+</div>
 
 <script>
 {
@@ -119,8 +140,28 @@ const DRINKERS = ['ㄒㄈㄈ','安迪','街口','Tim','尼莫','高傑','蛋糕'
 
 /* 每一次出遊一筆。新增場次就在這個陣列加一筆。 */
 const TRIPS = [{
+  id: '1151221',
+  name: '115/12/21',
+  lock: '140bef94491494c65295c80b0029d4b0181b3073d13131f5513078ed434e138a',  /* 密碼的 SHA-256 */
+  paid: [],
+  people: ['兆哥','安迪','尼莫','ㄒㄈㄈ','阿威'],
+  cats: ['雞排','乾拌麵'],
+  expenses: [
+    {cat:'雞排', label:'路遙汁馬力碳烤雞排', payer:'阿威', amount:505, how:'各付各的，照菜單價格', detail:true, cols:['點餐內容（照菜單價格）'],
+     items:[
+      ['兆哥','無骨鹽酥雞(大) 100＋地瓜(大) 60＋碳烤去骨雞腿排 招牌蜜汁(切) 105',265],
+      ['安迪','碳烤去骨雞腿排 招牌蜜汁(切) 105＋百頁豆腐 40＋香菇(小) 45',190],
+      ['尼莫','地瓜球',50]]},
+    {cat:'乾拌麵', label:'宜品乾拌麵', payer:'兆哥', amount:415, how:'各付各的，照菜單價格', detail:true, cols:['點餐內容（照菜單價格）'],
+     items:[
+      ['兆哥','三色湯 55',55],
+      ['安迪','三色湯 55＋香煎雞胸拌麵 100',155],
+      ['尼莫','餛飩湯 50',50],
+      ['ㄒㄈㄈ','三色湯 55＋香煎雞胸拌麵 100',155]]}
+  ]
+}, {
   id: '1151219',
-  name: '115.12.19 血染營 第八屆',
+  name: '115/12/19 血染營 第八屆',
   paid: [],  /* 已確認付款的人，大家打開都會看到 */
   people: ALL14,
   cats: ['便當','Uber','Pizza','民宿','7-11','飲料','材料工本費','火車票'],
@@ -242,11 +283,12 @@ function myPaid(){
 function renderTransfers(){
   const to = [...new Set(data.tr.map(x => x.to))];
   const paid = new Set([...(trip.paid || []), ...myPaid()]);
+  const key = x => to.length > 1 ? `${x.from}→${x.to}` : x.from;
   $('transfers').innerHTML = data.tr.map(x => {
-    const on = paid.has(x.from);
-    return `<button type="button" class="pc${on ? ' paid' : ''}" data-p="${esc(x.from)}" aria-pressed="${on}"><span class="nm">${esc(x.from)}${to.length > 1 ? `<span class="to">轉給 ${esc(x.to)}</span>` : ''}<span class="ok">${CHECK}已付款</span></span><span class="num">${f0(x.v)}</span></button>`;
+    const on = paid.has(key(x));
+    return `<button type="button" class="pc${on ? ' paid' : ''}" data-p="${esc(key(x))}" aria-pressed="${on}"><span class="nm">${esc(x.from)}${to.length > 1 ? `<span class="to">轉給 ${esc(x.to)}</span>` : ''}<span class="ok">${CHECK}已付款</span></span><span class="num">${f0(x.v)}</span></button>`;
   }).join('');
-  const done = data.tr.filter(x => paid.has(x.from)).length;
+  const done = data.tr.filter(x => paid.has(key(x))).length;
   $('cnt').innerHTML = `已付款 <b>${done}</b>／${data.tr.length}`;
 }
 function renderHero(){
@@ -307,18 +349,44 @@ function renderView(){
   $('view').innerHTML = tab === '總表' ? viewSummary() : tab === '支出項目' ? viewExpenses() : viewDetail(tab);
 }
 
+function unlocked(t){
+  if (!t.lock) return true;
+  try { return localStorage.getItem('unlock:' + t.id) === t.lock; } catch(e) { return false; }
+}
+async function sha256(txt){
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+}
 function load(id){
   trip = TRIPS.find(t => t.id === id) || TRIPS[0];
-  data = compute(trip);
   document.title = `${trip.name}・出遊分帳`;
   try { localStorage.setItem('trip', trip.id); } catch(e) {}
+  const open = unlocked(trip);
+  $('lock').hidden = open; $('content').hidden = !open;
+  if (!open){
+    $('lockName').textContent = trip.name; $('lockErr').textContent = ''; $('pw').value = '';
+    return;
+  }
+  data = compute(trip);
   renderHero(); renderTabs(); renderView();
 }
+$('lockForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const h = await sha256($('pw').value.trim());
+  if (h === trip.lock){
+    try { localStorage.setItem('unlock:' + trip.id, h); } catch(err) {}
+    load(trip.id);
+  } else {
+    $('lockErr').textContent = '密碼不對，再試一次。';
+    $('pw').select();
+  }
+});
 
 $('trip').innerHTML = TRIPS.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
 let saved = null;
 try { saved = localStorage.getItem('trip'); } catch(e) {}
 if (saved && TRIPS.some(t => t.id === saved)) $('trip').value = saved;
+else $('trip').value = (TRIPS.find(t => !t.lock) || TRIPS[0]).id;
 $('trip').addEventListener('change', e => load(e.target.value));
 $('transfers').addEventListener('click', e => {
   const b = e.target.closest('button.pc'); if (!b) return;
