@@ -151,7 +151,6 @@ td.pos{color:var(--acc-ink);font-weight:700}
 td.neg{font-weight:700}
 td.nm{font-weight:700;white-space:nowrap}
 td.flag{color:var(--acc-ink);font-size:14px}
-tr.none td{color:var(--mute);font-weight:400}
 .sticky th:first-child,.sticky td:first-child{position:sticky;left:0;background:var(--card)}
 </style>
 <nav class="tabs" aria-label="明細"><div class="wrap" id="tabs" role="tablist"></div></nav>
@@ -166,19 +165,6 @@ const DRINKERS = ['ㄒㄈㄈ','安迪','街口','Tim','尼莫','高傑','蛋糕'
 
 /* 每一次出遊一筆。新增場次就在這個陣列加一筆。 */
 const TRIPS = [{
-  id: '1151225',
-  name: '115/12/25',
-  paid: [],
-  people: ['尼莫','ㄒㄈㄈ','阿威','安迪','兆哥'],
-  cats: ['飲料'],
-  expenses: [
-    {cat:'飲料', label:'青山飲料店', payer:'尼莫', amount:148, how:'各付各的；安迪的不用錢', detail:true, cols:['飲料'],
-     items:[
-      ['ㄒㄈㄈ','飲料',79],
-      ['阿威','飲料',69],
-      ['安迪','飲料（不用錢）',0]]}
-  ]
-}, {
   id: '1151221',
   name: '115/12/21',
   lock: '140bef94491494c65295c80b0029d4b0181b3073d13131f5513078ed434e138a',  /* 密碼的 SHA-256 */
@@ -277,7 +263,6 @@ const TRIPS = [{
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f2 = n => n.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});
-const z2 = n => Math.abs(n) < 0.005 ? '0' : f2(n);
 const f0 = n => Math.round(n).toLocaleString('zh-TW');
 
 /* 每筆支出 → 每人分攤 */
@@ -410,7 +395,7 @@ function renderTabs(){
 function viewSummary(){
   const cats = trip.cats.filter(c => data.byCat[c]);
   const head = `<tr><th>姓名</th>${cats.map(c => `<th class="r">${esc(c)}</th>`).join('')}<th class="r">應付合計</th><th class="r">已付</th><th class="r">淨額</th></tr>`;
-  const body = data.rows.map(r => `<tr><td class="nm">${esc(r.p)}</td>${cats.map(c => `<td class="r">${r.cats[c] === undefined ? '–' : z2(r.cats[c])}</td>`).join('')}<td class="r">${f2(r.total)}</td><td class="r">${r.paid ? f2(r.paid) : '–'}</td><td class="r ${r.net > 0.005 ? 'pos' : r.net < -0.005 ? 'neg' : ''}">${r.net > 0.005 ? '+' : ''}${f2(r.net)}</td></tr>`).join('');
+  const body = data.rows.map(r => `<tr><td class="nm">${esc(r.p)}</td>${cats.map(c => `<td class="r">${r.cats[c] ? f2(r.cats[c]) : '–'}</td>`).join('')}<td class="r">${f2(r.total)}</td><td class="r">${r.paid ? f2(r.paid) : '–'}</td><td class="r ${r.net > 0.005 ? 'pos' : r.net < -0.005 ? 'neg' : ''}">${r.net > 0.005 ? '+' : ''}${f2(r.net)}</td></tr>`).join('');
   const tot = c => data.rows.reduce((s,r) => s + (r.cats[c] || 0), 0);
   const foot = `<tr><td>合計</td>${cats.map(c => `<td class="r">${f2(tot(c))}</td>`).join('')}<td class="r">${f2(data.rows.reduce((s,r)=>s+r.total,0))}</td><td class="r">${f2(data.rows.reduce((s,r)=>s+r.paid,0))}</td><td class="r">${f2(Math.abs(data.rows.reduce((s,r)=>s+r.net,0)))}</td></tr>`;
   return `<h2>每人分攤總表</h2><p class="lead">淨額正數是要收回的錢，負數是要付出的錢。</p><div class="tbl scroll"><table class="sticky"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>`;
@@ -431,9 +416,8 @@ function viewDetail(cat){
     const base = e.items.reduce((s,it) => s + it[2], 0);
     const body = e.items.map(it => {
       const xs = ex.map(x => x.how === 'equal' ? x.amount / e.items.length : x.amount * it[2] / base);
-      return `<tr><td class="nm">${esc(it[0])}</td><td>${esc(it[1])}</td>${hasOrig ? `<td class="r">${it[3] ?? ''}</td>` : ''}<td class="r">${f0(it[2])}</td>${xs.map(v => `<td class="r">${f2(v)}</td>`).join('')}<td class="r"><b>${z2(e.share[it[0]])}</b></td>${hasNote ? `<td class="flag">${esc(it[4] || '')}</td>` : ''}</tr>`;
-    }).join('') + trip.people.filter(p => !e.items.some(it => it[0] === p)).map(p =>
-      `<tr class="none"><td class="nm">${esc(p)}</td><td>–</td>${hasOrig ? '<td class="r">–</td>' : ''}<td class="r">–</td>${ex.map(() => '<td class="r">–</td>').join('')}<td class="r">–</td>${hasNote ? '<td></td>' : ''}</tr>`).join('');
+      return `<tr><td class="nm">${esc(it[0])}</td><td>${esc(it[1])}</td>${hasOrig ? `<td class="r">${it[3] ?? ''}</td>` : ''}<td class="r">${f0(it[2])}</td>${xs.map(v => `<td class="r">${f2(v)}</td>`).join('')}<td class="r"><b>${f2(e.share[it[0]])}</b></td>${hasNote ? `<td class="flag">${esc(it[4] || '')}</td>` : ''}</tr>`;
+    }).join('');
     const foot = `<tr><td>合計</td><td></td>${hasOrig ? `<td class="r">${e.items.reduce((s,it)=>s+(it[3]||0),0)}</td>` : ''}<td class="r">${f0(base)}</td>${ex.map(x => `<td class="r">${f2(x.amount)}</td>`).join('')}<td class="r">${f2(e.amount)}</td>${hasNote ? '<td></td>' : ''}</tr>`;
     return `<h2>${esc(e.label)}</h2><p class="lead">${esc(e.payer)} 先付 NT$ ${f0(e.amount)}。${esc(e.how)}。</p><div class="tbl"><table class="stack"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>`;
   }).join('<div style="height:28px"></div>');
